@@ -14,37 +14,50 @@ export default async (req) => {
 
   try {
     const body = await req.json();
-    const fullname = String(body?.fullname ?? '').trim();
-    const rawEmail = body?.email ?? body?.correo ?? '';
+    const fullname = String(body.fullname ? body.fullname : '').trim();
+    const rawEmail = body.email ? body.email : body.correo ? body.correo : '';
     const correo = String(rawEmail).trim().toLowerCase();
-    const phone = String(body?.phone ?? '').trim() || null;
-    const foundationnews = String(body?.foundationnews ?? '').trim() || null;
+    const phone = String(body.phone ? body.phone : '').trim();
+    const foundationnews = String(body.foundationnews ? body.foundationnews : '').trim();
 
-    if (!correo.includes('@')) {
+    if (!correo || correo.indexOf('@') === -1) {
       return json({ error: 'Ingresa un correo válido.' }, 400);
     }
 
     const sql = neon(process.env.DATABASE_URL);
-    await sql
-      INSERT INTO suscripciones (fullname, correo, phone, foundationnews)
-      VALUES (${fullname || null}, ${correo}, ${phone}, ${foundationnews})
-      ON CONFLICT (correo) DO UPDATE SET
-        fullname = COALESCE(EXCLUDED.fullname, suscripciones.fullname),
-        phone = COALESCE(EXCLUDED.phone, suscripciones.phone),
-        foundationnews = COALESCE(EXCLUDED.foundationnews, suscripciones.foundationnews)
-    ;
+    const queryText =
+      'INSERT INTO suscripciones (fullname, correo, phone, foundationnews) ' +
+      'VALUES ($1, $2, $3, $4) ' +
+      'ON CONFLICT (correo) DO UPDATE SET ' +
+      'fullname = COALESCE(EXCLUDED.fullname, suscripciones.fullname), ' +
+      'phone = COALESCE(EXCLUDED.phone, suscripciones.phone), ' +
+      'foundationnews = COALESCE(EXCLUDED.foundationnews, suscripciones.foundationnews)';
+
+    await sql.query(queryText, [
+      fullname || null,
+      correo,
+      phone || null,
+      foundationnews || null,
+    ]);
 
     if (process.env.RESEND_API_KEY) {
       const resend = new Resend(process.env.RESEND_API_KEY);
       const from = process.env.RESEND_FROM || 'El Faro ONG <onboarding@resend.dev>';
       const to = [process.env.NOTIFY_EMAIL || 'correo-de-la-ong@gmail.com'];
+      const labelName = fullname || 'No indicado';
+      const labelPhone = phone || 'No indicado';
+      const labelNews = foundationnews || 'No indicado';
 
       await resend.emails.send({
-        from,
-        to,
+        from: from,
+        to: to,
         replyTo: correo,
-        subject: Nueva suscripción: ${fullname || correo},
-        html: <p><strong>Nombre:</strong> ${fullname || 'No indicado'}</p><p><strong>Correo:</strong> ${correo}</p><p><strong>Teléfono:</strong> ${phone || 'No indicado'}</p><p><strong>Interés:</strong> ${foundationnews || 'No indicado'}</p>,
+        subject: 'Nueva suscripción: ' + (fullname || correo),
+        html:
+          '<p><strong>Nombre:</strong> ' + labelName + '</p>' +
+          '<p><strong>Correo:</strong> ' + correo + '</p>' +
+          '<p><strong>Teléfono:</strong> ' + labelPhone + '</p>' +
+          '<p><strong>Interés:</strong> ' + labelNews + '</p>',
       });
     }
 
