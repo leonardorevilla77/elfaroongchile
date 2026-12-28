@@ -1,8 +1,5 @@
 import { neon } from '@neondatabase/serverless';
 import { Resend } from 'resend';
-
-const BT = String.fromCharCode(96);
-
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
