@@ -1,7 +1,9 @@
 import { neon } from '@neondatabase/serverless';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 
 export default async (req) => {
   if (req.method !== 'POST') {
@@ -37,10 +39,15 @@ export default async (req) => {
     ;
 
     // 2. Enviar notificación por Resend (solo si la API Key está configurada)
-    if (process.env.RESEND_API_KEY) {
+    if (resend) {
+      const from = process.env.RESEND_FROM || 'El Faro ONG <onboarding@resend.dev>';
+      const to = process.env.NOTIFY_EMAIL
+        ? [process.env.NOTIFY_EMAIL]
+        : ['correo-de-la-ong@gmail.com'];
+
       await resend.emails.send({
-        from: 'El Faro ONG <onboarding@resend.dev>', // Cambia al dominio verificado cuando lo agreguen
-        to: ['correo-de-la-ong@gmail.com'], // Cambia por el correo donde quieren recibir los avisos
+        from,
+        to,
         replyTo: correo,
         subject: Nueva suscripción: ${fullname || correo},
         html: 
@@ -58,6 +65,7 @@ export default async (req) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err) {
+    console.error('Error en suscribir:', err);
     return new Response(JSON.stringify({ error: 'Error al guardar la suscripción.' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
