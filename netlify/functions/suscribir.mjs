@@ -41,29 +41,33 @@ export default async (req) => {
     ]);
 
     if (process.env.RESEND_API_KEY) {
-      const resend = new Resend(process.env.RESEND_API_KEY);
-      const from = process.env.RESEND_FROM || 'El Faro ONG <onboarding@resend.dev>';
-      const to = [process.env.NOTIFY_EMAIL || 'correo-de-la-ong@gmail.com'];
-      const labelName = fullname || 'No indicado';
-      const labelPhone = phone || 'No indicado';
-      const labelNews = foundationnews || 'No indicado';
+      try {
+        const resend = new Resend(process.env.RESEND_API_KEY);
+        const from = process.env.RESEND_FROM || 'El Faro ONG <onboarding@resend.dev>';
+        const to = [process.env.NOTIFY_EMAIL || 'correo-de-la-ong@gmail.com'];
+        const labelName = fullname || 'No indicado';
+        const labelPhone = phone || 'No indicado';
+        const labelNews = foundationnews || 'No indicado';
 
-      await resend.emails.send({
-        from: from,
-        to: to,
-        replyTo: correo,
-        subject: 'Nueva suscripción: ' + (fullname || correo),
-        html:
-          '<p><strong>Nombre:</strong> ' + labelName + '</p>' +
-          '<p><strong>Correo:</strong> ' + correo + '</p>' +
-          '<p><strong>Teléfono:</strong> ' + labelPhone + '</p>' +
-          '<p><strong>Interés:</strong> ' + labelNews + '</p>',
-      });
+        await resend.emails.send({
+          from: from,
+          to: to,
+          replyTo: correo,
+          subject: 'Nueva suscripción: ' + (fullname || correo),
+          html:
+            '<p><strong>Nombre:</strong> ' + labelName + '</p>' +
+            '<p><strong>Correo:</strong> ' + correo + '</p>' +
+            '<p><strong>Teléfono:</strong> ' + labelPhone + '</p>' +
+            '<p><strong>Interés:</strong> ' + labelNews + '</p>',
+        });
+      } catch (mailErr) {
+        console.error('Error en Resend:', mailErr);
+      }
     }
 
     return json({ ok: true, mensaje: '¡Suscripción guardada!' }, 200);
   } catch (err) {
     console.error('Error en suscribir:', err);
-    return json({ error: 'Error al guardar la suscripción.' }, 500);
+    return json({ error: 'Error: ' + (err && err.message ? err.message : String(err)) }, 500);
   }
 };
