@@ -36,7 +36,11 @@ export default async (req) => {
     ];
     strings.raw = strings;
 
-    await sql(strings, fullname  null, correo, phone  null, foundationnews || null);
+    const valName = fullname ? fullname : null;
+    const valPhone = phone ? phone : null;
+    const valNews = foundationnews ? foundationnews : null;
+
+    await sql(strings, valName, correo, valPhone, valNews);
     if (process.env.RESEND_API_KEY) {
       try {
         const resend = new Resend(process.env.RESEND_API_KEY);
