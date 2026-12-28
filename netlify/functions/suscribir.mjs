@@ -27,22 +27,19 @@ export default async (req) => {
     }
 
     const sql = neon(process.env.DATABASE_URL);
-    const sqlText =
-      'INSERT INTO suscripciones (fullname, correo, phone, foundationnews) ' +
-      'VALUES (' +
-      (fullname ? "'" + fullname.replace(/'/g, "''") + "'" : 'NULL') + ', ' +
-      "'" + correo.replace(/'/g, "''") + "', " +
-      (phone ? "'" + phone.replace(/'/g, "''") + "'" : 'NULL') + ', ' +
-      (foundationnews ? "'" + foundationnews.replace(/'/g, "''") + "'" : 'NULL') +
-      ') ' +
-      'ON CONFLICT (correo) DO UPDATE SET ' +
+    const strings = [
+      'INSERT INTO suscripciones (fullname, correo, phone, foundationnews) VALUES (',
+      ', ',
+      ', ',
+      ', ',
+      ') ON CONFLICT (correo) DO UPDATE SET ' +
       'fullname = COALESCE(EXCLUDED.fullname, suscripciones.fullname), ' +
       'phone = COALESCE(EXCLUDED.phone, suscripciones.phone), ' +
-      'foundationnews = COALESCE(EXCLUDED.foundationnews, suscripciones.foundationnews)';
+      'foundationnews = COALESCE(EXCLUDED.foundationnews, suscripciones.foundationnews)'
+    ];
+    strings.raw = strings;
 
-    const runTagged = new Function('sql', 'query', 'return sql' + BT + query + BT + ';');
-    await runTagged(sql, sqlText);
-
+    await sql(strings, fullname  null, correo, phone  null, foundationnews || null);
     if (process.env.RESEND_API_KEY) {
       try {
         const resend = new Resend(process.env.RESEND_API_KEY);
